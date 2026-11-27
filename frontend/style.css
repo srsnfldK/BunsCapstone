@@ -269,3 +269,57 @@ main > a:hover {
         font-size: 12px;
     }
 }
+
+/* Recipe layout */
+#recipe-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 auto;
+    max-width: 700px;
+}
+
+#recipe-form label {
+    display: block;
+    margin-top: 10px;
+}
+
+#recipe-form input,
+#recipe-form textarea {
+    width: 100%;
+    max-width: none;
+}
+
+#recipe-form textarea {
+    min-height: 140px;
+    resize: vertical;
+}
+
+#recipe-form button {
+    align-self: center;
+    margin-top: 12px;
+}
+
+/* Saved recipes section */
+.recipe-card {
+    background: white;
+    margin: 24px auto;
+    padding: 24px;
+    max-width: 700px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.recipe-card h3 {
+    margin-top: 0;
+    color: #24382e;
+}
+
+.recipe-card h4 {
+    margin-bottom: 6px;
+    color: #356b4b;
+}
+
+.recipe-card p {
+    white-space: pre-line;
+}

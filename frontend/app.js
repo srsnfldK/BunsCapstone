@@ -231,6 +231,11 @@ async function loadRecipes(user) {
     });
 
     const recipes = await response.json();
+    if (!response.ok) {
+        throw new Error(recipes.error);
+    }
+
+    recipesList.replaceChildren();
 
     recipes.forEach((recipe) => {
         const article = document.createElement("article");
