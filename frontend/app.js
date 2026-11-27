@@ -214,6 +214,112 @@ if (stockForm) {
     });
 }
 
+// gets recipes from backend
+async function loadRecipes(user) {
+    const recipesList = document.getElementById("recipes-list");
+
+    if (!recipesList) {
+        return;
+    }
+
+    const token = await user.getIdToken();
+
+    const response = await fetch("/api/recipes", {
+        headers: {
+            Authorization: "Bearer " + token
+        }
+    });
+
+    const recipes = await response.json();
+
+    recipes.forEach((recipe) => {
+        const article = document.createElement("article");
+
+        const title = document.createElement("h3");
+        title.textContent = recipe.name;
+
+        const ingredientsHeading = document.createElement("h4");
+        ingredientsHeading.textContent = "Ingredients";
+
+        const ingredients = document.createElement("p");
+        ingredients.textContent = recipe.ingredients_text;
+        ingredients.style.whiteSpace = "pre-line";
+
+        const directionsHeading = document.createElement("h4");
+        directionsHeading.textContent = "Directions";
+
+        const directions = document.createElement("p");
+        directions.textContent = recipe.instructions;
+        directions.style.whiteSpace = "pre-line";
+
+        article.append(title, ingredientsHeading, ingredients, directionsHeading, directions);
+
+        recipesList.appendChild(article);
+    });
+}
+
+// recipe form handler
+const recipeForm = document.getElementById("recipe-form");
+
+if (recipeForm) {
+    recipeForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const messageElement =
+            document.getElementById("recipe-message");
+
+        const user = auth.currentUser;
+
+        if (!user) {
+            messageElement.textContent =
+                "You must be logged in to save a recipe.";
+            return;
+        }
+
+        const name =
+            document.getElementById("recipe-name").value.trim();
+
+        const ingredientsText =
+            document.getElementById("recipe-ingredients").value.trim();
+
+        const directions =
+            document.getElementById("recipe-directions").value.trim();
+
+        try {
+            const token = await user.getIdToken();
+
+            const response = await fetch("/api/recipes", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: "Bearer " + token
+                },
+                body: JSON.stringify({
+                    name,
+                    ingredients_text: ingredientsText,
+                    instructions: directions
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error);
+            }
+
+            messageElement.textContent =
+                "Recipe saved successfully!";
+
+            recipeForm.reset();
+
+            await loadRecipes(user);
+        } catch (error) {
+            console.error("Error saving recipe:", error);
+            messageElement.textContent = error.message;
+        }
+    });
+}
+
 onAuthStateChanged(auth, async (user) => {
     const authLink = document.getElementById("auth-link");
     const authStatus = document.getElementById("auth-status");
@@ -221,6 +327,8 @@ onAuthStateChanged(auth, async (user) => {
 
     const stockSection = document.getElementById("add-stock");
     const newIngredientSection = document.getElementById("new-ingredient");
+
+    const recipeCreateSection = document.getElementById("recipe-create");
 
     if (authLink) {
         authLink.onclick = null;
@@ -244,7 +352,7 @@ onAuthStateChanged(auth, async (user) => {
 
     if (stockSection) stockSection.hidden = !user;
     if (newIngredientSection) newIngredientSection.hidden = !user;
-
+    if (recipeCreateSection) recipeCreateSection.hidden = !user;
     if (!user && ingredientTable) {
         ingredientTable.innerHTML =
             '<tr><td colspan="4">Please log in to view ingredients.</td></tr>';
@@ -257,6 +365,7 @@ onAuthStateChanged(auth, async (user) => {
     try {
         //will not load ingredients if user is not logged in, will throw error
         await loadIngredients(user);
+        await loadRecipes(user);
     } catch (error) {
         console.error("Error loading ingredients:", error);
 

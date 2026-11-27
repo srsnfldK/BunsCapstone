@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>PantrySync - Recipes</title>
+
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/app.js"></script>
+</head>
+<body>
+    <header>
+        <h1>Recipes</h1>
+
+        <nav>
+            <a href="/">Home</a>
+            <a href="/ingredients">Ingredients</a>
+            <a href="/recipes">Recipes</a>
+            <a href="/login.html" id="auth-link">Login</a>
+        </nav>
+    </header>
+
+    <main>
+        <p id="auth-status">Checking login...</p>
+
+        <section id="recipe-create" hidden>
+            <h2>Create Recipe</h2>
+
+            <form id="recipe-form">
+                <label for="recipe-name">Recipe name:</label>
+                <input id="recipe-name" type="text" required>
+
+                <label for="recipe-ingredients">
+                    Ingredients, one per line:
+                </label>
+                <textarea
+                    id="recipe-ingredients"
+                    rows="10"
+                    required
+                    placeholder="4 cups flour&#10;6 large eggs&#10;1 cup sugar"
+                ></textarea>
+
+                <label for="recipe-directions">Directions:</label>
+                <textarea
+                    id="recipe-directions"
+                    rows="12"
+                    required
+                    placeholder="Enter the recipe directions here..."
+                ></textarea>
+
+                <button type="submit">Save Recipe</button>
+            </form>
+
+            <p id="recipe-message"></p>
+        </section>
+
+        <section>
+            <h2>Saved Recipes</h2>
+            <div id="recipes-list">
+                Loading recipes...
+            </div>
+        </section>
+    </main>
+</body>
+</html>

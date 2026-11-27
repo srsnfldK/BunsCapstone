@@ -29,6 +29,11 @@ app.get("/ingredients", (req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/ingredients.html"));
 });
 
+// Frontend recipes page
+app.get("/recipes", (req, res) => {
+  res.sendFile(path.join(__dirname, "../frontend/recipes.html"));
+});
+
 // Get ingredients from MySQL (Firebase login required)
 async function getIngredients(req, res) {
   try {
@@ -54,6 +59,67 @@ async function getIngredients(req, res) {
   }
 }
 
+// Get recipes from MySQL (Firebase login required)
+async function getRecipes(req, res) {
+  try {
+      const [recipes] = await db.query(
+        `SELECT
+          recipe_id AS id,
+          name,
+          ingredients_text,
+          instructions,
+          servings,
+          created_at
+          FROM recipe
+          ORDER BY recipe_id DESC`
+      );
+
+      res.json(recipes);
+    } catch (error) {
+      console.error("Error loading recipes:", error.message);
+
+      res.status(500).json({
+        error: "Unable to load recipes."
+      });
+    }
+}
+
+// Saving user input recipe
+async function saveRecipe(req, res) {
+  const { name, ingredients_text, instructions, servings } = req.body;
+
+  if (
+    typeof name !== "string" ||
+    !name.trim() ||
+    typeof ingredients_text !== "string" ||
+    !ingredients_text.trim() ||
+    typeof instructions !== "string" ||
+    !instructions.trim()
+  ) {
+    return res.status(400).json({
+      error: "Recipe name, ingredients and directions are required."
+    });
+  }
+
+  try {
+    const [result] = await db.execute(
+      `INSERT INTO recipe
+       (name, description, ingredients_text, instructions, servings, created_by)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [name.trim(), null, ingredients_text.trim(), instructions.trim(), 1, 1]
+    );
+
+    res.status(201).json({
+      message: "Recipe saved successfully.",
+      recipe_id: result.insertId
+    });
+  }catch (error) {
+    console.error("Error saving recipe:", error.message);
+    res.status(500).json({
+      error: "Unable to save recipe."
+      });
+  }
+}
 // API route for ingredients
 app.get("/api/ingredients", verifyToken, getIngredients);
 
@@ -249,6 +315,8 @@ async function addStock(req, res){
   }
 }
 
+// API routes
+
 app.post("/api/ingredients", verifyToken, addIngredient);
 
 //adding stock to ingredient
@@ -256,6 +324,12 @@ app.post("/api/ingredients/:id/stock", verifyToken, addStock);
 
 // Keep the original POST route for compatibility
 app.post("/ingredients", verifyToken, addIngredient);
+
+// getting recipes
+app.get("/api/recipes", verifyToken, getRecipes);
+
+//adding recipes
+app.post("/api/recipes", verifyToken, saveRecipe);
 
 // Start backend
 app.listen(PORT, () => {

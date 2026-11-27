@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS recipe (
   recipe_id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
   description VARCHAR(255),
+  ingredients_text TEXT,
   instructions TEXT,
   servings INT NOT NULL DEFAULT 1,
   created_by INT NOT NULL,
