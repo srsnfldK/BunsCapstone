@@ -74,6 +74,31 @@ async function loadIngredients(user) {
 
             stockSelect.appendChild(option);
         });
+
+    //ingredient dropdown for edit stock form
+    const editSelect = document.getElementById("edit-stock-ingredient");
+
+    if (editSelect) {
+        editSelect.replaceChildren();
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Select an ingredient";
+        placeholder.disabled = true;
+        placeholder.selected = true;
+
+        editSelect.appendChild(placeholder);
+
+        ingredients.forEach((ingredient) => {
+            const option = document.createElement("option");
+
+            option.value = ingredient.id;
+            option.textContent =
+                `${ingredient.name} (${ingredient.quantity} ${ingredient.unit})`;
+
+            editSelect.appendChild(option);
+    });
+}
     }
 
     //creating row for each ingredient
@@ -158,7 +183,7 @@ if(newIngredientForm){
 
 }
 
-//Stock form handler
+//A stock form handler
 const stockForm = document.getElementById("add-stock-form");
 if (stockForm) {
     stockForm.addEventListener("submit", async (event) => {
@@ -361,6 +386,7 @@ onAuthStateChanged(auth, async (user) => {
     const ingredientTable = document.getElementById("ingredients-body");
 
     const stockSection = document.getElementById("add-stock");
+    const editStockSection = document.getElementById("edit-stock");
     const newIngredientSection = document.getElementById("new-ingredient");
 
     const recipeCreateSection = document.getElementById("recipe-create");
@@ -388,6 +414,7 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     if (stockSection) stockSection.hidden = !user;
+    if (editStockSection) {editStockSection.hidden = !user;}
     if (newIngredientSection) newIngredientSection.hidden = !user;
     if (recipeCreateSection) recipeCreateSection.hidden = !user;
     if (recipeEditSection) recipeEditSection.hidden = !user;

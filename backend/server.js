@@ -375,6 +375,9 @@ app.post("/api/ingredients", verifyToken, addIngredient);
 //adding stock to ingredient
 app.post("/api/ingredients/:id/stock", verifyToken, addStock);
 
+//editing stock of ingredient
+app.put("/api/ingredients/:id/stock", verifyToken, editStock);
+
 // Keep the original POST route for compatibility
 app.post("/ingredients", verifyToken, addIngredient);
 
