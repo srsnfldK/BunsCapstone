@@ -1,4 +1,3 @@
-
 require("dotenv").config();
 
 const express = require("express");
@@ -29,6 +28,11 @@ app.get("/ingredients", (req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/ingredients.html"));
 });
 
+// Frontend recipes page
+app.get("/recipes", (req, res) => {
+  res.sendFile(path.join(__dirname, "../frontend/recipes.html"));
+});
+
 // Get ingredients from MySQL (Firebase login required)
 async function getIngredients(req, res) {
   try {
@@ -53,6 +57,121 @@ async function getIngredients(req, res) {
     });
   }
 }
+
+// Get recipes from MySQL (Firebase login required)
+async function getRecipes(req, res) {
+  try {
+      const [recipes] = await db.query(
+        `SELECT
+            recipe_id AS id,
+            name,
+            description,
+            ingredients_text,
+            instructions,
+            servings,
+            created_at
+          FROM recipe
+          ORDER BY recipe_id DESC`
+      );
+
+      res.json(recipes);
+    } catch (error) {
+      console.error("Error loading recipes:", error.message);
+
+      res.status(500).json({
+        error: "Unable to load recipes."
+      });
+    }
+}
+
+// Saving user input recipe
+async function saveRecipe(req, res) {
+  const { name, ingredients_text, instructions, servings } = req.body;
+
+  if (
+    typeof name !== "string" ||
+    !name.trim() ||
+    typeof ingredients_text !== "string" ||
+    !ingredients_text.trim() ||
+    typeof instructions !== "string" ||
+    !instructions.trim()
+  ) {
+    return res.status(400).json({
+      error: "Recipe name, ingredients and directions are required."
+    });
+  }
+
+  try {
+    const [result] = await db.execute(
+      `INSERT INTO recipe
+       (name, description, ingredients_text, instructions, servings, created_by)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [name.trim(), null, ingredients_text.trim(), instructions.trim(), 1, 1]
+    );
+
+    res.status(201).json({
+      message: "Recipe saved successfully.",
+      recipe_id: result.insertId
+    });
+  }catch (error) {
+    console.error("Error saving recipe:", error.message);
+    res.status(500).json({
+      error: "Unable to save recipe."
+      });
+  }
+}
+
+// Updating recipe edits
+async function updateRecipe(req, res){
+
+  const recipeId = Number(req.params.id);
+
+  const {name, description = null, ingredients_text, instructions, servings} = req.body;
+  
+  if(
+    !Number.isInteger(recipeId) ||
+    recipeId < 1 ||
+    typeof name !== "string" ||
+    !name.trim() ||
+    typeof ingredients_text !== "string" ||
+    !ingredients_text.trim() ||
+    typeof instructions !== "string" ||
+    !instructions.trim() ||
+    (description !== null && typeof description !== "string") ||
+    !Number.isInteger(servings) ||
+    servings < 1
+  ) {
+    return res.status(400).json({
+      error: "Invalid recipe data provided."
+    });
+  }
+
+  try{
+    const [result] = await db.execute(
+      `UPDATE recipe
+        SET name = ?, description = ?, ingredients_text = ?, instructions = ?, servings = ?
+        WHERE recipe_id = ?`,
+      [name.trim(), description ? description.trim() : null, ingredients_text.trim(), instructions.trim(), servings, recipeId]
+    );
+
+    if(result.affectedRows === 0){
+      return res.status(404).json({
+        error: "Recipe not found."
+      });
+    }
+
+    res.json({
+      message: "Recipe updated successfully."
+    });
+
+  }catch(error){
+    console.error("Error updating recipe:", error.message);
+    res.status(500).json({
+      error: "Unable to update recipe."
+    });
+  }
+}
+
 
 // API route for ingredients
 app.get("/api/ingredients", verifyToken, getIngredients);
@@ -249,96 +368,7 @@ async function addStock(req, res){
   }
 }
 
-//Edit stock function
-async function editStock(req, res) {
-  const ingredientID = Number(req.params.id);
-  const { quantity, notes = "Manual adjustment of stock" } = req.body;
-
-  //validating input
-  if (
-    !Number.isInteger(ingredientID) ||
-    ingredientID < 1 ||
-    typeof quantity !== "number" ||
-    !Number.isFinite(quantity) ||
-    quantity < 0
-  ) {
-    return res.status(400).json({
-      error: "Invalid ingredient ID or quantity provided."
-    });
-  }
-
-  const connection = await db.getConnection();
-
-  try {
-    await connection.beginTransaction();
-
-    //finds ingredient
-    const [rows] = await connection.execute(
-      `SELECT inventory_id, quantity, unit
-      FROM ingredient
-      WHERE ingredient_id = ?
-      FOR UPDATE`,
-      [ingredientID]
-    );
-
-    if (rows.length === 0) {
-      await connection.rollback();
-
-      return res.status(404).json({
-        error: "Ingredient not found."
-      });
-    }
-
-    const ingredient = rows[0];
-    const oldQuantity = Number(ingredient.quantity);
-    const quantityChange = quantity - oldQuantity;
-
-    // Replace the ingredient's current quantity.
-    await connection.execute(
-      `UPDATE ingredient
-      SET quantity = ?
-      WHERE ingredient_id = ?`,
-      [quantity, ingredientID]
-    );
-
-  // Calculate and record the quantity difference.
-    if (quantityChange !== 0) {
-      await connection.execute(
-      `INSERT INTO inventory_transaction
-      (inventory_id, ingredient_id, user_id, type, quantity_change, notes)
-      VALUES (?, ?, ?, 'adjustment', ?, ?)`,
-      [
-        ingredient.inventory_id,
-        ingredientID,
-        1,
-        quantityChange,
-        notes
-      ]
-    );
-  }
-
-    await connection.commit();
-
-    res.json({
-      message: "Successfully updated stock.",
-      ingredient_id: ingredientID,
-      old_quantity: oldQuantity,
-      new_quantity: quantity,
-      quantity_change: quantityChange,
-      unit: ingredient.unit
-    });
-
-
-  } catch (error) {
-    await connection.rollback();
-    console.error("Error editing stock:", error.message);
-    res.status(500).json({
-      error: "Unable to edit stock."
-    });
-  } finally {
-    connection.release();
-  }
-}
+// API routes
 
 app.post("/api/ingredients", verifyToken, addIngredient);
 
@@ -350,6 +380,15 @@ app.put("/api/ingredients/:id/stock", verifyToken, editStock);
 
 // Keep the original POST route for compatibility
 app.post("/ingredients", verifyToken, addIngredient);
+
+// getting recipes
+app.get("/api/recipes", verifyToken, getRecipes);
+
+//adding recipes
+app.post("/api/recipes", verifyToken, saveRecipe);
+
+// updating recipes
+app.put("/api/recipes/:id", verifyToken, updateRecipe);
 
 // Start backend
 app.listen(PORT, () => {
