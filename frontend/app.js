@@ -556,3 +556,67 @@ if (editRecipeForm) {
         }
     });
 }
+
+// replacing existing stock amount
+const editStockForm =
+    document.getElementById("edit-stock-form");
+
+if (editStockForm) {
+    editStockForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const messageElement =
+            document.getElementById("edit-stock-message");
+
+        const user = auth.currentUser;
+
+        if (!user) {
+            messageElement.textContent =
+                "You must be logged in to edit stock.";
+            return;
+        }
+
+        const ingredientId =
+            document.getElementById("edit-stock-ingredient").value;
+
+        const quantity = Number(
+            document.getElementById("edit-stock-quantity").value
+        );
+
+        try {
+            const token = await user.getIdToken();
+
+            const response = await fetch(
+                `/api/ingredients/${ingredientId}/stock`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: "Bearer " + token
+                    },
+                    body: JSON.stringify({
+                        quantity,
+                        notes: "Manual stock edit"
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error);
+            }
+
+            messageElement.textContent =
+                "Stock updated successfully!";
+
+            editStockForm.reset();
+
+            // Refresh the inventory table.
+            await loadIngredients(user);
+        } catch (error) {
+            console.error("Error editing stock:", error);
+            messageElement.textContent = error.message;
+        }
+    });
+}
