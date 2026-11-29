@@ -55,6 +55,51 @@
             <p id="recipe-message"></p>
         </section>
 
+    <section id="recipe-edit" hidden>
+        <h2>Edit Recipe</h2>
+
+        <form id="edit-recipe-form">
+            <label for="edit-recipe-select">
+                Select recipe:
+            </label>
+
+            <select id="edit-recipe-select" required>
+                <option value="">Select a recipe</option>
+            </select>
+
+            <label for="edit-recipe-name">Recipe name:</label>
+            <input id="edit-recipe-name" type="text" required>
+
+            <label for="edit-recipe-description">
+                Description:
+            </label>
+            <textarea id="edit-recipe-description"></textarea>
+
+            <label for="edit-recipe-servings">Servings:</label>
+            <input
+                id="edit-recipe-servings"
+                type="number"
+                min="1"
+                step="1"
+                required
+            >
+
+            <label for="edit-recipe-ingredients">
+                Ingredients, one per line:
+            </label>
+            <textarea id="edit-recipe-ingredients" rows="10" required></textarea>
+
+            <label for="edit-recipe-directions">
+                Directions:
+            </label>
+            <textarea id="edit-recipe-directions" rows="12" required></textarea>
+
+            <button type="submit">Save Changes</button>
+        </form>
+
+    <p id="edit-recipe-message"></p>
+</section>
+
         <section>
             <h2>Saved Recipes</h2>
             <div id="recipes-list">

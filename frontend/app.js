@@ -214,6 +214,9 @@ if (stockForm) {
     });
 }
 
+// keeps loaded recipes available
+let recipeCache = [];
+
 // gets recipes from backend
 async function loadRecipes(user) {
     const recipesList = document.getElementById("recipes-list");
@@ -261,6 +264,33 @@ async function loadRecipes(user) {
 
         recipesList.appendChild(article);
     });
+
+    // Save the recipes so the edit form can find the selected recipe.
+    recipeCache = recipes;
+
+    const editSelect =
+        document.getElementById("edit-recipe-select");
+
+    if(editSelect){
+        editSelect.replaceChildren();
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Select a recipe";
+        placeholder.disabled = true;
+        placeholder.selected = true;
+
+        editSelect.appendChild(placeholder);
+
+        recipes.forEach((recipe) => {
+            const option = document.createElement("option");
+
+            option.value = recipe.id;
+            option.textContent = recipe.name;
+
+            editSelect.appendChild(option);
+        });
+    }
 }
 
 // recipe form handler
@@ -334,6 +364,8 @@ onAuthStateChanged(auth, async (user) => {
     const newIngredientSection = document.getElementById("new-ingredient");
 
     const recipeCreateSection = document.getElementById("recipe-create");
+    const recipeEditSection =
+        document.getElementById("recipe-edit");
 
     if (authLink) {
         authLink.onclick = null;
@@ -358,6 +390,7 @@ onAuthStateChanged(auth, async (user) => {
     if (stockSection) stockSection.hidden = !user;
     if (newIngredientSection) newIngredientSection.hidden = !user;
     if (recipeCreateSection) recipeCreateSection.hidden = !user;
+    if (recipeEditSection) recipeEditSection.hidden = !user;
     if (!user && ingredientTable) {
         ingredientTable.innerHTML =
             '<tr><td colspan="4">Please log in to view ingredients.</td></tr>';
@@ -382,3 +415,117 @@ onAuthStateChanged(auth, async (user) => {
         }
     }
 });
+
+//edit recipe handler
+const editRecipeSelect =
+    document.getElementById("edit-recipe-select");
+
+if (editRecipeSelect) {
+    editRecipeSelect.addEventListener("change", () => {
+        const selectedRecipe = recipeCache.find(
+            (recipe) =>
+                String(recipe.id) === editRecipeSelect.value
+        );
+
+        if (!selectedRecipe) {
+            return;
+        }
+
+        document.getElementById("edit-recipe-name").value =
+            selectedRecipe.name ?? "";
+
+        document.getElementById("edit-recipe-description").value =
+            selectedRecipe.description ?? "";
+
+        document.getElementById("edit-recipe-servings").value =
+            selectedRecipe.servings ?? 1;
+
+        document.getElementById("edit-recipe-ingredients").value =
+            selectedRecipe.ingredients_text ?? "";
+
+        document.getElementById("edit-recipe-directions").value =
+            selectedRecipe.instructions ?? "";
+    });
+}
+
+//submitting edited recipe to backend
+const editRecipeForm =
+    document.getElementById("edit-recipe-form");
+
+if (editRecipeForm) {
+    editRecipeForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const messageElement =
+            document.getElementById("edit-recipe-message");
+
+        const user = auth.currentUser;
+
+        if (!user) {
+            messageElement.textContent =
+                "You must be logged in to edit recipes.";
+            return;
+        }
+
+        const recipeId =
+            document.getElementById("edit-recipe-select").value;
+
+        const name =
+            document.getElementById("edit-recipe-name").value.trim();
+
+        const description =
+            document
+                .getElementById("edit-recipe-description")
+                .value.trim() || null;
+
+        const servings = Number(
+            document.getElementById("edit-recipe-servings").value
+        );
+
+        const ingredientsText =
+            document
+                .getElementById("edit-recipe-ingredients")
+                .value.trim();
+
+        const directions =
+            document
+                .getElementById("edit-recipe-directions")
+                .value.trim();
+
+        try {
+            const token = await user.getIdToken();
+
+            const response = await fetch(
+                `/api/recipes/${recipeId}`,
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: "Bearer " + token
+                    },
+                    body: JSON.stringify({
+                        name,
+                        description,
+                        servings,
+                        ingredients_text: ingredientsText,
+                        instructions: directions
+                    })
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.error);
+            }
+
+            messageElement.textContent =
+                "Recipe updated successfully!";
+
+            await loadRecipes(user);
+        } catch (error) {
+            console.error("Error updating recipe:", error);
+            messageElement.textContent = error.message;
+        }
+    });
+}
