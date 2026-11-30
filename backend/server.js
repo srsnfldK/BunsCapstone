@@ -63,6 +63,84 @@ async function getIngredients(req, res) {
   }
 }
 
+
+// Check whether an ingredient is running low
+async function checkLowStock(ingredientId, connection = db) {
+  try {
+    // Get the ingredient's current stock information
+    const [rows] = await connection.execute(
+      `SELECT name, quantity, unit, reorder_level
+       FROM ingredient
+       WHERE ingredient_id = ?`,
+      [ingredientId]
+    );
+
+    if (rows.length === 0) {
+      return false;
+    }
+
+    const ingredient = rows[0];
+    const quantity = Number(ingredient.quantity);
+    const reorderLevel = Number(ingredient.reorder_level);
+
+    // Check if stock is above the reorder level
+    if (quantity > reorderLevel) {
+      // Clear old unread low-stock alerts after restocking
+      await connection.execute(
+        `UPDATE notification
+         SET is_read = TRUE
+         WHERE ingredient_id = ?
+           AND type = 'low_stock'
+           AND is_read = FALSE`,
+        [ingredientId]
+      );
+
+      return false;
+    }
+
+    // Find all active users who should receive notifications
+    const [users] = await connection.execute(
+      `SELECT user_id
+       FROM users
+       WHERE is_active = TRUE`
+    );
+
+    for (const user of users) {
+      // Avoid creating duplicate unread notifications
+      const [existing] = await connection.execute(
+        `SELECT notification_id
+         FROM notification
+         WHERE user_id = ?
+           AND ingredient_id = ?
+           AND type = 'low_stock'
+           AND is_read = FALSE
+         LIMIT 1`,
+        [user.user_id, ingredientId]
+      );
+
+      if (existing.length === 0) {
+        await connection.execute(
+          `INSERT INTO notification
+           (user_id, ingredient_id, message, type)
+           VALUES (?, ?, ?, 'low_stock')`,
+          [
+            user.user_id,
+            ingredientId,
+            `${ingredient.name} is running low! Only ${quantity} ${ingredient.unit} remaining.`
+          ]
+        );
+      }
+    }
+
+    return true;
+
+  } catch (error) {
+    console.error("Error checking low stock:", error.message);
+    throw error;
+  }
+}
+
+
 // Get recipes from MySQL
 async function getRecipes(req, res) {
   try {
@@ -270,6 +348,8 @@ async function addIngredient(req, res) {
         );
       }
 
+      await checkLowStock(result.insertId, connection);
+
       await connection.commit();
 
       res.status(201).json({
@@ -366,6 +446,8 @@ async function addStock(req, res) {
       [quantity_change, ingredientId]
     );
 
+    await checkLowStock(ingredientId, connection);
+
     // Record stock transaction
     const [transactionResult] = await connection.execute(
       `INSERT INTO inventory_transaction
@@ -458,6 +540,8 @@ async function editStock(req, res) {
        WHERE ingredient_id = ?`,
       [quantity, ingredientID]
     );
+
+    await checkLowStock(ingredientId, connection);
 
     // Record the adjustment
     if (quantityChange !== 0) {
