@@ -1,6 +1,8 @@
+
 const { getAuth } = require("firebase-admin/auth");
 require("./firebaseAdmin");
 
+// Verify that a user is logged in
 async function verifyToken(req, res, next) {
   const authHeader = req.headers.authorization;
 
@@ -10,10 +12,16 @@ async function verifyToken(req, res, next) {
     });
   }
 
-  const token = authHeader.split(" ")[1];
+  const token = authHeader.substring(7).trim();
+
+  if (!token) {
+    return res.status(401).json({
+      error: "Authentication token is missing."
+    });
+  }
 
   try {
-    const decodedToken = await getAuth().verifyIdToken(token);
+    const decodedToken = await getAuth().verifyIdToken(token, true);
 
     req.user = decodedToken;
     next();
@@ -24,4 +32,25 @@ async function verifyToken(req, res, next) {
   }
 }
 
+// Only users with an admin role can access admin routes
+function requireAdmin(req, res, next) {
+  if (!req.user) {
+    return res.status(401).json({
+      error: "Please log in first."
+    });
+  }
+
+  if (req.user.role !== "admin") {
+    return res.status(403).json({
+      error: "Admin access required."
+    });
+  }
+
+  next();
+}
+
+// Keep existing backend imports working
 module.exports = verifyToken;
+
+// Additional middleware for admin-only routes
+module.exports.requireAdmin = requireAdmin;

@@ -1,0 +1,245 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PantrySync - My Account</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header>
+        <h1>PantrySync</h1>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/ingredients">Ingredients</a>
+            <a href="/recipes">Recipes</a>
+            <a href="/profile.html">My Account</a>
+            <a href="#" id="logoutLink">Logout</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2>My Account</h2>
+        <p id="authStatus" role="status">
+            Checking your account...
+        </p>
+
+        <section id="profileSection" hidden>
+            <div class="card" style="max-width:600px; margin-bottom:28px;">
+                <h2>Account Information</h2>
+
+                <p><strong>Email:</strong>
+                    <span id="accountEmail"></span>
+                </p>
+
+                <p><strong>Email verified:</strong>
+                    <span id="emailVerified"></span>
+                </p>
+
+                <p><strong>Account created:</strong>
+                    <span id="accountCreated"></span>
+                </p>
+            </div>
+
+            <h2>Change Password</h2>
+            <p>
+                Enter your current password before choosing a new one.
+            </p>
+
+            <form id="changePasswordForm">
+                <p>
+                    <label for="currentPassword">Current Password</label>
+                    <input
+                        id="currentPassword"
+                        type="password"
+                        autocomplete="current-password"
+                        required
+                    >
+                </p>
+
+                <p>
+                    <label for="newPassword">New Password</label>
+                    <input
+                        id="newPassword"
+                        type="password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required
+                    >
+                </p>
+
+                <p>
+                    <label for="confirmPassword">Confirm New Password</label>
+                    <input
+                        id="confirmPassword"
+                        type="password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required
+                    >
+                </p>
+
+                <button type="submit" id="changePasswordButton">
+                    Update Password
+                </button>
+
+                <p id="passwordMessage" role="status"
+                   aria-live="polite"></p>
+            </form>
+        </section>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from
+            "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+
+        import {
+            getAuth,
+            onAuthStateChanged,
+            EmailAuthProvider,
+            reauthenticateWithCredential,
+            updatePassword,
+            signOut
+        } from
+            "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDMa6TXMIInBlf9w7HzI2Bc_sBMpj_bmp4",
+            authDomain: "pantrysync-62d6b.firebaseapp.com",
+            projectId: "pantrysync-62d6b",
+            storageBucket: "pantrysync-62d6b.firebasestorage.app",
+            messagingSenderId: "170861286787",
+            appId: "1:170861286787:web:4fbd2e3f468a1817e8d2b6",
+            measurementId: "G-XQL314QS46"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        const profileSection = document.getElementById("profileSection");
+        const authStatus = document.getElementById("authStatus");
+        const form = document.getElementById("changePasswordForm");
+        const message = document.getElementById("passwordMessage");
+        const button = document.getElementById("changePasswordButton");
+
+        // Only display account data after Firebase confirms login
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                profileSection.hidden = true;
+                authStatus.textContent =
+                    "Please log in to view your account.";
+                window.location.replace("/login.html");
+                return;
+            }
+
+            profileSection.hidden = false;
+            authStatus.textContent = "Signed in successfully.";
+
+            document.getElementById("accountEmail").textContent =
+                user.email || "Not available";
+
+            document.getElementById("emailVerified").textContent =
+                user.emailVerified ? "Yes" : "No";
+
+            const created = user.metadata.creationTime;
+
+            document.getElementById("accountCreated").textContent =
+                created
+                    ? new Date(created).toLocaleDateString()
+                    : "Not available";
+        });
+
+        // Secure password change
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const user = auth.currentUser;
+
+            if (!user || !user.email) {
+                message.textContent = "Please sign in again.";
+                return;
+            }
+
+            const currentPassword =
+                document.getElementById("currentPassword").value;
+
+            const newPassword =
+                document.getElementById("newPassword").value;
+
+            const confirmPassword =
+                document.getElementById("confirmPassword").value;
+
+            if (newPassword !== confirmPassword) {
+                message.textContent = "New passwords do not match.";
+                return;
+            }
+
+            if (newPassword === currentPassword) {
+                message.textContent =
+                    "Choose a password different from your current one.";
+                return;
+            }
+
+            button.disabled = true;
+            message.textContent = "Updating password...";
+
+            try {
+                // Confirm identity before changing password
+                const credential = EmailAuthProvider.credential(
+                    user.email,
+                    currentPassword
+                );
+
+                await reauthenticateWithCredential(user, credential);
+
+                // Save new password through Firebase
+                await updatePassword(user, newPassword);
+
+                form.reset();
+                message.textContent =
+                    "Password updated successfully!";
+
+            } catch (error) {
+                console.error("Password update failed:", error.code);
+
+                if (
+                    error.code === "auth/invalid-credential" ||
+                    error.code === "auth/wrong-password"
+                ) {
+                    message.textContent =
+                        "Your current password is incorrect.";
+                } else if (error.code === "auth/weak-password") {
+                    message.textContent =
+                        "Choose a stronger password.";
+                } else if (error.code === "auth/too-many-requests") {
+                    message.textContent =
+                        "Too many attempts. Try again later.";
+                } else if (error.code === "auth/network-request-failed") {
+                    message.textContent =
+                        "Network error. Check your connection.";
+                } else {
+                    message.textContent =
+                        "Unable to update password. Please try again.";
+                }
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        // Logout
+        document.getElementById("logoutLink")
+            .addEventListener("click", async (event) => {
+                event.preventDefault();
+
+                try {
+                    await signOut(auth);
+                    window.location.replace("/login.html");
+                } catch (error) {
+                    authStatus.textContent =
+                        "Unable to log out. Please try again.";
+                }
+            });
+    </script>
+</body>
+</html>

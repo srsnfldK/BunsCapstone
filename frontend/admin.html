@@ -1,0 +1,338 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PantrySync - Admin Dashboard</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header>
+        <h1>PantrySync Admin Dashboard</h1>
+
+        <nav>
+            <a href="/">Home</a>
+            <a href="/ingredients">Ingredients</a>
+            <a href="/recipes">Recipes</a>
+            <a href="/profile.html">My Account</a>
+            <a href="#" id="logoutButton">Logout</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2>Employee Account Management</h2>
+        <p>
+            Manage employee permissions and account access.
+        </p>
+
+        <p id="statusMessage" role="status">
+            Checking administrator permissions...
+        </p>
+
+        <section id="adminContent" hidden>
+            <div class="card" style="margin-bottom: 25px;">
+                <h3>Registered Users</h3>
+                <p>
+                    Admins can manage employees.
+                    Employees cannot access these controls.
+                </p>
+                <button id="refreshButton" type="button">
+                    Refresh Users
+                </button>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersBody"></tbody>
+                </table>
+            </div>
+
+            <p id="actionMessage" role="status"></p>
+        </section>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from
+            "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+
+        import {
+            getAuth,
+            onAuthStateChanged,
+            signOut
+        } from
+            "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDMa6TXMIInBlf9w7HzI2Bc_sBMpj_bmp4",
+            authDomain: "pantrysync-62d6b.firebaseapp.com",
+            projectId: "pantrysync-62d6b",
+            storageBucket: "pantrysync-62d6b.firebasestorage.app",
+            messagingSenderId: "170861286787",
+            appId: "1:170861286787:web:4fbd2e3f468a1817e8d2b6",
+            measurementId: "G-XQL314QS46"
+        };
+
+        const firebaseApp = initializeApp(firebaseConfig);
+        const auth = getAuth(firebaseApp);
+
+        const statusMessage =
+            document.getElementById("statusMessage");
+
+        const actionMessage =
+            document.getElementById("actionMessage");
+
+        const adminContent =
+            document.getElementById("adminContent");
+
+        const usersBody =
+            document.getElementById("usersBody");
+
+        let currentAdmin = null;
+
+        // Send authenticated requests to the backend
+        async function adminRequest(url, options = {}) {
+            if (!auth.currentUser) {
+                throw new Error("Please log in first.");
+            }
+
+            const token = await auth.currentUser.getIdToken();
+
+            const response = await fetch(url, {
+                ...options,
+                headers: {
+                    ...options.headers,
+                    Authorization: `Bearer ${token}`
+                }
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                throw new Error(
+                    data.error || `Request failed: ${response.status}`
+                );
+            }
+
+            return data;
+        }
+
+        // Create one user row
+        function createUserRow(user) {
+            const row = document.createElement("tr");
+            const isSelf = user.uid === currentAdmin.uid;
+
+            const emailCell = document.createElement("td");
+            emailCell.textContent = user.email;
+
+            if (isSelf) {
+                emailCell.textContent += " (You)";
+            }
+
+            const roleCell = document.createElement("td");
+            const roleSelect = document.createElement("select");
+
+            ["admin", "employee"].forEach(role => {
+                const option = document.createElement("option");
+                option.value = role;
+                option.textContent =
+                    role === "admin" ? "Admin" : "Employee";
+                roleSelect.appendChild(option);
+            });
+
+            roleSelect.value = user.role;
+            roleSelect.disabled = isSelf;
+
+            roleCell.appendChild(roleSelect);
+
+            const statusCell = document.createElement("td");
+            statusCell.textContent =
+                user.disabled ? "Disabled" : "Active";
+
+            const actionsCell = document.createElement("td");
+
+            const saveButton = document.createElement("button");
+            saveButton.textContent = "Save Role";
+            saveButton.disabled = isSelf;
+
+            saveButton.addEventListener("click", async () => {
+                if (roleSelect.value === user.role) {
+                    actionMessage.textContent =
+                        "This user already has that role.";
+                    return;
+                }
+
+                if (!confirm("Change this user's account role?")) {
+                    return;
+                }
+
+                saveButton.disabled = true;
+
+                try {
+                    await adminRequest(
+                        `/api/admin/users/${encodeURIComponent(user.uid)}/role`,
+                        {
+                            method: "PUT",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                role: roleSelect.value
+                            })
+                        }
+                    );
+
+                    actionMessage.textContent =
+                        "User role updated successfully.";
+
+                    await loadUsers();
+                } catch (error) {
+                    actionMessage.textContent = error.message;
+                    saveButton.disabled = false;
+                }
+            });
+
+            const statusButton = document.createElement("button");
+            statusButton.textContent =
+                user.disabled ? "Enable" : "Disable";
+
+            statusButton.disabled = isSelf;
+            statusButton.style.marginLeft = "8px";
+
+            statusButton.addEventListener("click", async () => {
+                const newDisabledStatus = !user.disabled;
+
+                if (!confirm(
+                    `${newDisabledStatus ? "Disable" : "Enable"} this account?`
+                )) {
+                    return;
+                }
+
+                statusButton.disabled = true;
+
+                try {
+                    await adminRequest(
+                        `/api/admin/users/${encodeURIComponent(user.uid)}/status`,
+                        {
+                            method: "PUT",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify({
+                                disabled: newDisabledStatus
+                            })
+                        }
+                    );
+
+                    actionMessage.textContent =
+                        "Account status updated successfully.";
+
+                    await loadUsers();
+                } catch (error) {
+                    actionMessage.textContent = error.message;
+                    statusButton.disabled = false;
+                }
+            });
+
+            actionsCell.appendChild(saveButton);
+            actionsCell.appendChild(statusButton);
+
+            row.appendChild(emailCell);
+            row.appendChild(roleCell);
+            row.appendChild(statusCell);
+            row.appendChild(actionsCell);
+
+            return row;
+        }
+
+        // Load users from Firebase through our backend
+        async function loadUsers() {
+            statusMessage.textContent = "Loading users...";
+
+            try {
+                const data = await adminRequest("/api/admin/users");
+
+                usersBody.replaceChildren();
+
+                data.users.forEach(user => {
+                    usersBody.appendChild(createUserRow(user));
+                });
+
+                if (data.users.length === 0) {
+                    statusMessage.textContent =
+                        "No users found.";
+                } else {
+                    statusMessage.textContent =
+                        `${data.users.length} account(s) loaded.`;
+                }
+
+                if (data.nextPageToken) {
+                    actionMessage.textContent =
+                        "More accounts exist. Pagination is not yet implemented.";
+                }
+
+            } catch (error) {
+                statusMessage.textContent = error.message;
+                throw error;
+            }
+        }
+
+        // Check admin permissions before displaying dashboard
+        onAuthStateChanged(auth, async user => {
+            adminContent.hidden = true;
+
+            if (!user) {
+                statusMessage.textContent =
+                    "Please log in first.";
+                return;
+            }
+
+            currentAdmin = user;
+
+            try {
+                // Refresh token to retrieve latest custom claims
+                const tokenResult = await user.getIdTokenResult(true);
+
+                if (tokenResult.claims.role !== "admin") {
+                    statusMessage.textContent =
+                        "Access denied. Admin account required.";
+                    return;
+                }
+
+                // Confirm access against the backend
+                await loadUsers();
+
+                adminContent.hidden = false;
+
+            } catch (error) {
+                statusMessage.textContent =
+                    `Unable to access admin dashboard: ${error.message}`;
+            }
+        });
+
+        document.getElementById("refreshButton")
+            .addEventListener("click", loadUsers);
+
+        document.getElementById("logoutButton")
+            .addEventListener("click", async event => {
+                event.preventDefault();
+
+                try {
+                    await signOut(auth);
+                    window.location.replace("/login.html");
+                } catch (error) {
+                    statusMessage.textContent =
+                        "Unable to log out. Please try again.";
+                }
+            });
+    </script>
+</body>
+</html>

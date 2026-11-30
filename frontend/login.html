@@ -22,15 +22,33 @@
 
         <form id="loginForm">
             <label for="email">Email:</label>
-            <input type="email" id="email" required>
+            <input
+                type="email"
+                id="email"
+                autocomplete="email"
+                required
+            >
 
             <label for="password">Password:</label>
-            <input type="password" id="password" required>
+            <input
+                type="password"
+                id="password"
+                autocomplete="current-password"
+                required
+            >
 
-            <button type="submit">Login</button>
+            <button type="submit" id="loginButton">
+                Login
+            </button>
+
+            <p>
+                <a href="#" id="forgotPassword">
+                    Forgot Password?
+                </a>
+            </p>
         </form>
 
-        <p id="loginMessage"></p>
+        <p id="loginMessage" role="status" aria-live="polite"></p>
     </main>
 
     <script type="module">
@@ -39,7 +57,8 @@
 
         import {
             getAuth,
-            signInWithEmailAndPassword
+            signInWithEmailAndPassword,
+            sendPasswordResetEmail
         } from
             "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
 
@@ -58,28 +77,97 @@
 
         const loginForm = document.getElementById("loginForm");
         const loginMessage = document.getElementById("loginMessage");
+        const loginButton = document.getElementById("loginButton");
+        const forgotPassword = document.getElementById("forgotPassword");
+        const emailInput = document.getElementById("email");
 
+        // Handle login
         loginForm.addEventListener("submit", async (event) => {
             event.preventDefault();
 
-            const email = document.getElementById("email").value;
+            const email = emailInput.value.trim();
             const password = document.getElementById("password").value;
 
+            loginButton.disabled = true;
             loginMessage.textContent = "Logging in...";
 
             try {
                 await signInWithEmailAndPassword(auth, email, password);
 
                 loginMessage.textContent = "Login successful!";
-
-                window.location.href = "/ingredients";
+                window.location.assign("/ingredients");
 
             } catch (error) {
                 console.error("Login failed:", error.code);
+
+                switch (error.code) {
+                    case "auth/invalid-email":
+                        loginMessage.textContent =
+                            "Please enter a valid email address.";
+                        break;
+
+                    case "auth/too-many-requests":
+                        loginMessage.textContent =
+                            "Too many login attempts. Try again later.";
+                        break;
+
+                    case "auth/network-request-failed":
+                        loginMessage.textContent =
+                            "Network error. Check your internet connection.";
+                        break;
+
+                    default:
+                        loginMessage.textContent =
+                            "Unable to sign in. Check your email and password.";
+                }
+            } finally {
+                loginButton.disabled = false;
+            }
+        });
+
+        // Handle password reset
+        forgotPassword.addEventListener("click", async (event) => {
+            event.preventDefault();
+
+            const email = emailInput.value.trim();
+
+            if (!email || !emailInput.checkValidity()) {
                 loginMessage.textContent =
-                    "Login failed. Check your email and password.";
+                    "Enter your email address above first.";
+                emailInput.focus();
+                return;
+            }
+
+            forgotPassword.style.pointerEvents = "none";
+            loginMessage.textContent = "Submitting reset request...";
+
+            try {
+                await sendPasswordResetEmail(auth, email);
+
+                loginMessage.textContent =
+                    "If an account exists for this email, " +
+                    "a password reset link will be sent. " +
+                    "Check your inbox and spam folder.";
+
+            } catch (error) {
+                console.error("Password reset failed:", error.code);
+
+                if (error.code === "auth/too-many-requests") {
+                    loginMessage.textContent =
+                        "Too many requests. Please try again later.";
+                } else if (error.code === "auth/network-request-failed") {
+                    loginMessage.textContent =
+                        "Network error. Please check your connection.";
+                } else {
+                    loginMessage.textContent =
+                        "Unable to submit the reset request. " +
+                        "Please try again later.";
+                }
+            } finally {
+                forgotPassword.style.pointerEvents = "";
             }
         });
     </script>
 </body>
 </html>
+
