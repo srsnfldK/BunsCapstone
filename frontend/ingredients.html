@@ -1,30 +1,35 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BunsCapstone - Ingredients</title>
+    <title>PantrySync - Ingredients</title>
     <link rel="stylesheet" href="/style.css">
     <script type="module" src="/app.js"></script>
 </head>
+
 <body>
     <header>
         <h1>Ingredient Inventory</h1>
+
         <nav>
-    <a href="/">Home</a>
-    <a href="/ingredients">Ingredients</a>
-    <a href="/recipes">Recipes</a>
-    <a href="#add-stock">Add Stock</a>
-    <a href="#new-ingredient">New Ingredient</a>
-    <a href="/login.html" id="auth-link">Login</a>
-</nav>
+            <a href="/">Home</a>
+            <a href="/ingredients">Ingredients</a>
+            <a href="/recipes">Recipes</a>
+            <a href="#add-stock">Add Stock</a>
+            <a href="#new-ingredient">New Ingredient</a>
+            <a href="/profile.html">My Account</a>
+            <a href="/login.html" id="auth-link">Login</a>
+        </nav>
     </header>
 
     <main>
         <h2>Ingredients</h2>
-<p id="auth-status">Checking login...</p>
+        <p id="auth-status">Checking login...</p>
 
+        <!-- Ingredient Inventory Table -->
         <table id="ingredients-table">
             <thead>
                 <tr>
@@ -34,6 +39,7 @@
                     <th>Unit</th>
                 </tr>
             </thead>
+
             <tbody id="ingredients-body">
                 <tr>
                     <td colspan="4">Loading ingredients...</td>
@@ -41,6 +47,7 @@
             </tbody>
         </table>
 
+        <!-- Add Stock -->
         <section id="add-stock" hidden>
             <h2>Add Stock:</h2>
 
@@ -51,7 +58,13 @@
                 </select>
 
                 <label for="stock-quantity">Quantity amount:</label>
-                <input id="stock-quantity" type="number" min="0.01" step="0.01" required>
+                <input
+                    id="stock-quantity"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    required
+                >
 
                 <label for="stock-unit">Unit:</label>
                 <select id="stock-unit" required>
@@ -66,17 +79,20 @@
                     <option value="c">Cups (c)</option>
                 </select>
 
-
                 <button type="submit">Submit</button>
             </form>
+
             <p id="stock-message"></p>
         </section>
 
+        <!-- Edit Stock -->
         <section id="edit-stock" hidden>
             <h2>Edit Stock:</h2>
 
             <form id="edit-stock-form">
-                <label for="edit-stock-ingredient">Ingredient:</label>
+                <label for="edit-stock-ingredient">
+                    Ingredient:
+                </label>
 
                 <select id="edit-stock-ingredient" required>
                     <option value="">Select an ingredient</option>
@@ -98,20 +114,38 @@
             </form>
 
             <p id="edit-stock-message"></p>
-
         </section>
 
-
+        <!-- New Ingredient -->
         <section id="new-ingredient" hidden>
             <h2>New Ingredient:</h2>
+
             <form id="new-ingredient-form">
-                <label for="new-ingredient-name">Name:</label>
-                <input id="new-ingredient-name" type="text" required>
+                <label for="new-ingredient-name">
+                    Name:
+                </label>
 
-                <label for="new-stock-quantity">Quantity Amount:</label>
-                <input id="new-stock-quantity" type="number" min="0" step="0.01" required>
+                <input
+                    id="new-ingredient-name"
+                    type="text"
+                    required
+                >
 
-                <label for="new-ingredient-unit">Unit:</label>
+                <label for="new-stock-quantity">
+                    Quantity Amount:
+                </label>
+
+                <input
+                    id="new-stock-quantity"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                >
+
+                <label for="new-ingredient-unit">
+                    Unit:
+                </label>
 
                 <select id="new-ingredient-unit" required>
                     <option value="" disabled selected>Unit</option>
@@ -125,18 +159,33 @@
                     <option value="c">Cups (c)</option>
                 </select>
 
-                <label for="new-ingredient-description">Description:</label>
-                <textarea id="new-ingredient-description" placeholder="Optional description"></textarea>
+                <label for="new-ingredient-description">
+                    Description:
+                </label>
 
-                <label for="new-ingredient-reorder-level">Reorder level:</label>
-                <input id="new-ingredient-reorder-level" type="number" min="0" step="0.01" required>
+                <textarea
+                    id="new-ingredient-description"
+                    placeholder="Optional description"
+                ></textarea>
+
+                <label for="new-ingredient-reorder-level">
+                    Reorder level:
+                </label>
+
+                <input
+                    id="new-ingredient-reorder-level"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    required
+                >
 
                 <button type="submit">Submit</button>
             </form>
 
             <p id="new-ingredient-message"></p>
         </section>
-
     </main>
 </body>
 </html>
+
