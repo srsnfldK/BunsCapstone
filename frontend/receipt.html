@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PantrySync - Receipt Scanner</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/receipt.css">
+
+    <!-- Free in-browser OCR (reads text from the photo). See receiptReader.js -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+
+    <!-- app.js handles the Login/Logout link in the header -->
+    <script type="module" src="/app.js"></script>
+    <script type="module" src="/receipt.js"></script>
+</head>
+<body>
+    <header>
+        <h1>PantrySync</h1>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/ingredients">Ingredients</a>
+            <a href="/recipes">Recipes</a>
+            <a href="/receipt.html">Receipt Scanner</a>
+            <a href="/profile.html">My Account</a>
+            <a href="/login.html" id="auth-link">Login</a>
+        </nav>
+    </header>
+
+    <main>
+        <h2>Receipt Scanner</h2>
+        
+
+        <!-- Step 1: add a receipt -->
+        <section id="step-add" class="rs-panel">
+            <h3 class="rs-step"><span>1</span> Add a receipt</h3>
+
+            <label for="receipt-file" id="drop-zone" class="rs-drop">
+                <strong>Choose a receipt photo</strong>
+                <span>or drag one here. JPG, PNG, WEBP, BMP or GIF, up to 10 MB.</span>
+                <input id="receipt-file" type="file" accept="image/jpeg,image/png,image/webp,image/bmp,image/gif">
+            </label>
+
+            <div class="rs-actions">
+                <button type="button" id="use-sample" class="rs-secondary">Use sample receipt</button>
+                <button type="button" id="show-paste" class="rs-secondary">Paste text instead</button>
+            </div>
+
+            <p id="add-error" class="rs-error" role="alert" hidden></p>
+
+            <div id="paste-area" hidden>
+                <label for="receipt-text">Receipt text</label>
+                <textarea id="receipt-text" rows="10" placeholder="ALL PURPOSE FLOUR 25LB   18.99&#10;LARGE EGGS 18CT          5.29&#10;TOTAL                   24.28"></textarea>
+                <button type="button" id="read-pasted">Read pasted text</button>
+            </div>
+        </section>
+
+        <!-- Step 2: reading -->
+        <section id="step-read" class="rs-panel" hidden>
+            <h3 class="rs-step"><span>2</span> Reading the receipt</h3>
+            <div class="rs-read">
+                <img id="receipt-preview" alt="The receipt being scanned" hidden>
+                <div class="rs-progress-box">
+                    <p id="read-status" class="rs-status">Starting...</p>
+                    <progress id="read-progress" max="1" value="0"></progress>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 3: review -->
+        <section id="step-review" class="rs-panel" hidden>
+            <h3 class="rs-step"><span>3</span> Review the items</h3>
+
+            <dl class="rs-facts">
+                <div><dt>Store</dt><dd id="fact-store">—</dd></div>
+                <div><dt>Date</dt><dd id="fact-date">—</dd></div>
+                <div><dt>Items found</dt><dd id="fact-count">0</dd></div>
+                <div><dt>Receipt total</dt><dd id="fact-total">—</dd></div>
+            </dl>
+
+            <p id="total-check" class="rs-check"></p>
+
+            
+
+            <div class="rs-table-wrap">
+                <table class="rs-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Keep</th>
+                            <th scope="col">Item</th>
+                            <th scope="col">Quantity</th>
+                            <th scope="col">Unit</th>
+                            <th scope="col">Price</th>
+                            <th scope="col">Ingredient</th>
+                        </tr>
+                    </thead>
+                    <tbody id="review-body"></tbody>
+                </table>
+            </div>
+
+            <p id="review-error" class="rs-error" role="alert" hidden></p>
+
+            <div class="rs-actions">
+                <button type="button" id="confirm-items">Confirm items</button>
+                <button type="button" id="start-over" class="rs-secondary">Start over</button>
+            </div>
+
+            <details class="rs-raw">
+                <summary>Show raw text</summary>
+                <pre id="raw-text"></pre>
+            </details>
+        </section>
+
+        <!-- Step 4: confirmed -->
+        <section id="step-done" class="rs-panel" hidden>
+            <h3 class="rs-step"><span>4</span> Confirmed items</h3>
+            <p id="done-summary" class="rs-status"></p>
+
+            <div class="rs-table-wrap">
+                <table class="rs-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Item</th>
+                            <th scope="col">Quantity</th>
+                            <th scope="col">Price</th>
+                            <th scope="col">Ingredient</th>
+                        </tr>
+                    </thead>
+                    <tbody id="done-body"></tbody>
+                </table>
+            </div>
+
+            <div class="rs-actions">
+                <button type="button" id="copy-items">Copy list</button>
+                <button type="button" id="download-csv">Download CSV</button>
+                <button type="button" id="scan-another" class="rs-secondary">Scan another receipt</button>
+                <span id="copy-status" class="rs-copy-status" role="status"></span>
+            </div>
+
+            
+        </section>
+    </main>
+</body>
+</html>
