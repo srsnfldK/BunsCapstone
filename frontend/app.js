@@ -25,6 +25,26 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 
 //function for loading backend ingredient data into frontend
+async function authenticatedFetch(user, url, options = {}) {
+    async function send(refresh) {
+        const token = await user.getIdToken(refresh);
+        return fetch(url, {
+            ...options,
+            headers: { ...options.headers, Authorization: "Bearer " + token }
+        });
+    }
+
+    const response = await send(false);
+    // Retry only when middleware rejected the request before any writes.
+    if (response.status === 401) {
+        const body = await response.clone().json().catch(() => null);
+        if (body?.code === "TOKEN_EXPIRED") {
+            return send(true);
+        }
+    }
+    return response;
+}
+
 async function loadIngredients(user) {
     const tableBody = document.getElementById("ingredients-body");
 
@@ -32,14 +52,7 @@ async function loadIngredients(user) {
         return;
     }
 
-    //temp firebase token
-    const token = await user.getIdToken();
-
-    const response = await fetch("/api/ingredients", {
-        headers: {
-            Authorization: "Bearer " + token
-        }
-    });
+    const response = await authenticatedFetch(user, "/api/ingredients");
 
     const ingredients = await response.json();
 
@@ -153,13 +166,10 @@ if(newIngredientForm){
         //backend auth with firebase
         try{
 
-            const token = await user.getIdToken();
-
-            const response = await fetch("/api/ingredients", {
+            const response = await authenticatedFetch(user, "/api/ingredients", {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json",
-                    Authorization: "Bearer " + token
+                    "Content-Type": "application/json"
                 },
                 body: JSON.stringify({ name, quantity, unit, description,
                 reorder_level: reorderLevel, inventory_id: 1 })
@@ -206,16 +216,13 @@ if (stockForm) {
         //backend auth with firebase
         try {
 
-            const token = await user.getIdToken();
-
             // Sending the stock update to the backend.
-            const response = await fetch(
+            const response = await authenticatedFetch(user,
                 `/api/ingredients/${ingredientId}/stock`,
                 {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json",
-                        Authorization: "Bearer " + token
+                        "Content-Type": "application/json"
                     },
                     body: JSON.stringify({quantity_change: quantityChange,unit})
                 }
@@ -250,13 +257,7 @@ async function loadRecipes(user) {
         return;
     }
 
-    const token = await user.getIdToken();
-
-    const response = await fetch("/api/recipes", {
-        headers: {
-            Authorization: "Bearer " + token
-        }
-    });
+    const response = await authenticatedFetch(user, "/api/recipes");
 
     const recipes = await response.json();
     if (!response.ok) {
@@ -346,13 +347,10 @@ if (recipeForm) {
             document.getElementById("recipe-directions").value.trim();
 
         try {
-            const token = await user.getIdToken();
-
-            const response = await fetch("/api/recipes", {
+            const response = await authenticatedFetch(user, "/api/recipes", {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json",
-                    Authorization: "Bearer " + token
+                    "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
                     name,
@@ -520,15 +518,12 @@ if (editRecipeForm) {
                 .value.trim();
 
         try {
-            const token = await user.getIdToken();
-
-            const response = await fetch(
+            const response = await authenticatedFetch(user,
                 `/api/recipes/${recipeId}`,
                 {
                     method: "PUT",
                     headers: {
-                        "Content-Type": "application/json",
-                        Authorization: "Bearer " + token
+                        "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
                         name,
@@ -584,15 +579,12 @@ if (editStockForm) {
         );
 
         try {
-            const token = await user.getIdToken();
-
-            const response = await fetch(
+            const response = await authenticatedFetch(user,
                 `/api/ingredients/${ingredientId}/stock`,
                 {
                     method: "PUT",
                     headers: {
-                        "Content-Type": "application/json",
-                        Authorization: "Bearer " + token
+                        "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
                         quantity,

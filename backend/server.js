@@ -541,7 +541,7 @@ async function editStock(req, res) {
       [quantity, ingredientID]
     );
 
-    await checkLowStock(ingredientId, connection);
+    await checkLowStock(ingredientID, connection);
 
     // Record the adjustment
     if (quantityChange !== 0) {
@@ -612,6 +612,10 @@ app.put(
 );
 
 // Start PantrySync backend
-app.listen(PORT, () => {
-  console.log(`PantrySync running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`PantrySync running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
