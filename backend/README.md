@@ -88,3 +88,23 @@ The backend currently uses temporary sample data. Future updates will connect it
 
 
 
+
+## Local Firebase check
+
+From the repository root, run `node backend/checkFirebase.js` after installing backend
+dependencies. From this folder, run `npm run check:firebase`. The check needs no MySQL
+connection. It tests Google token acquisition and a Firebase Auth user lookup without
+printing tokens, user details or credential paths.
+
+- The server reads `backend/.env` even when started from the repository root.
+  Existing process environment variables take precedence. Relative credential
+  paths resolve from this folder. Prefer an absolute path outside the repository.
+- If a credential file is unreadable, check the path and file permissions. Remove
+  stale GOOGLE_APPLICATION_CREDENTIALS overrides if using local Google ADC.
+- If Google token acquisition fails, check local credentials and connectivity.
+  For user ADC, follow [Firebase's desktop OAuth client instructions](https://firebase.google.com/docs/admin/setup#test-with-gcloud-end-user-credentials).
+  A PantrySync login alone does not configure the backend.
+- If token acquisition succeeds but lookup fails, verify the identity used by
+  the backend has firebaseauth.users.get on pantrysync-62d6b.
+- Restart the backend after changes. Share only the diagnostic status line.
+  Never commit or send credential files, tokens or environment contents.
