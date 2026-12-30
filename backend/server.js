@@ -1,5 +1,5 @@
 
-require("dotenv").config();
+require("./config");
 
 const express = require("express");
 const path = require("path");
@@ -613,6 +613,7 @@ app.put(
 
 // Start PantrySync backend
 if (require.main === module) {
+  require("./checkFirebase")();
   app.listen(PORT, () => {
     console.log(`PantrySync running at http://localhost:${PORT}`);
   });
