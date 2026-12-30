@@ -89,7 +89,13 @@ The backend currently uses temporary sample data. Future updates will connect it
 
 
 
-## Local Firebase check
+## Inventory and recipe development
+
+With MySQL configured, run `npm start` in backend and sign into PantrySync. No service account, gcloud login or additional hosting is needed for these routes. Each protected request verifies the signed token and checks the same user with Firebase accounts:lookup. Missing account status or revocation time, a failed lookup, or an offline connection blocks access. This uses Firebase Auth API quota.
+
+## Optional Admin Dashboard credential check
+
+Only account management requires Firebase Admin credentials. The following diagnostic checks that privileged access, so it can fail on an inventory-only workstation.
 
 From the repository root, run `node backend/checkFirebase.js` after installing backend
 dependencies. From this folder, run `npm run check:firebase`. The check needs no MySQL

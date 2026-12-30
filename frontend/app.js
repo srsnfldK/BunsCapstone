@@ -9,16 +9,7 @@ import {
 } from
     "https://www.gstatic.com/firebasejs/12.4.0/firebase-auth.js";
 
-// PantrySync Firebase configuration
-    const firebaseConfig = {
-      apiKey: "AIzaSyDMa6TXMIInBlf9w7HzI2Bc_sBMpj_bmp4",
-      authDomain: "pantrysync-62d6b.firebaseapp.com",
-      projectId: "pantrysync-62d6b",
-      storageBucket: "pantrysync-62d6b.firebasestorage.app",
-      messagingSenderId: "170861286787",
-      appId: "1:170861286787:web:4fbd2e3f468a1817e8d2b6",
-      measurementId: "G-XQL314QS46"
-    };
+import firebaseConfig from "./firebaseConfig.mjs";
 
 //connecting and authenticating with firebase
 const app = initializeApp(firebaseConfig);

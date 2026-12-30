@@ -2,8 +2,9 @@
 const { getAuth } = require("firebase-admin/auth");
 require("./firebaseAdmin");
 
-// Verify that a user is logged in
-async function verifyToken(req, res, next) {
+const verifySession = require("./verifySession");
+
+async function authenticate(req, res, next, verify) {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -21,9 +22,7 @@ async function verifyToken(req, res, next) {
   }
 
   try {
-    const decodedToken = await getAuth().verifyIdToken(token, true);
-
-    req.user = decodedToken;
+    req.user = await verify(token);
   } catch (error) {
     const code = error.code;
     // Never log SDK messages, which may include credentials or token contents.
@@ -72,8 +71,12 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-// Keep existing backend imports working
-module.exports = verifyToken;
+// Admin routes always use the privileged SDK lookup.
+module.exports = (req, res, next) =>
+  authenticate(req, res, next, token => getAuth().verifyIdToken(token, true));
+
+module.exports.verifySession = (req, res, next) =>
+  authenticate(req, res, next, verifySession);
 
 // Additional middleware for admin-only routes
 module.exports.requireAdmin = requireAdmin;
