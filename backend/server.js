@@ -4,7 +4,7 @@ require("./config");
 const express = require("express");
 const path = require("path");
 const db = require("./db");
-const verifyToken = require("./authMiddleware");
+const { verifySession: verifyToken } = require("./authMiddleware");
 const adminRoutes = require("./adminRoutes");
 
 const app = express();
@@ -613,7 +613,7 @@ app.put(
 
 // Start PantrySync backend
 if (require.main === module) {
-  require("./checkFirebase")();
+  console.log("Inventory and recipes use Firebase user sessions. Admin routes require Google credentials.");
   app.listen(PORT, () => {
     console.log(`PantrySync running at http://localhost:${PORT}`);
   });
