@@ -36,6 +36,50 @@ async function authenticatedFetch(user, url, options = {}) {
     return response;
 }
 
+//unit conversion for ingredients
+const displayUnitGroups = [
+    { g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237 },
+    { L: 1000, ml: 1, c: 236.5882365 }
+];
+const displayUnits = new Map();
+
+function renderIngredientMeasure(row, { id, name, quantity, unit }) {
+    const quantityCell = row.insertCell();
+    const unitCell = row.insertCell();
+    quantityCell.textContent = quantity ?? "";
+
+    const factors = displayUnitGroups.find(group => Object.hasOwn(group, unit));
+    if (!factors) {
+        unitCell.textContent = unit ?? "";
+        return;
+    }
+
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", `Display unit for ${name}`);
+    select.autocomplete = "off";
+    for (const symbol of Object.keys(factors)) {
+        select.add(new Option(symbol, symbol));
+    }
+    const preferred = displayUnits.get(id);
+    select.value = Object.hasOwn(factors, preferred) ? preferred : unit;
+
+    function updateQuantity() {
+        if (select.value === unit || quantity == null) {
+            quantityCell.textContent = quantity ?? "";
+            return;
+        }
+        const converted = Number(quantity) * factors[unit] / factors[select.value];
+        quantityCell.textContent = Number(converted.toPrecision(8));
+    }
+
+    select.addEventListener("change", () => {
+        displayUnits.set(id, select.value);
+        updateQuantity();
+    });
+    updateQuantity();
+    unitCell.appendChild(select);
+}
+
 async function loadIngredients(user) {
     const tableBody = document.getElementById("ingredients-body");
 
@@ -109,16 +153,9 @@ async function loadIngredients(user) {
     ingredients.forEach((ingredient) => {
         const row = document.createElement("tr");
 
-        [
-            ingredient.id,
-            ingredient.name,
-            ingredient.quantity,
-            ingredient.unit
-        ].forEach((value) => {
-            const cell = document.createElement("td");
-            cell.textContent = value ?? "";
-            row.appendChild(cell);
-        });
+        row.insertCell().textContent = ingredient.id ?? "";
+        row.insertCell().textContent = ingredient.name ?? "";
+        renderIngredientMeasure(row, ingredient);
 
         tableBody.appendChild(row);
     });
@@ -408,6 +445,7 @@ onAuthStateChanged(auth, async (user) => {
     if (recipeCreateSection) recipeCreateSection.hidden = !user;
     if (recipeEditSection) recipeEditSection.hidden = !user;
     if (!user && ingredientTable) {
+        displayUnits.clear();
         ingredientTable.innerHTML =
             '<tr><td colspan="4">Please log in to view ingredients.</td></tr>';
     }

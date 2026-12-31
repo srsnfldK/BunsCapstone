@@ -124,6 +124,12 @@ tbody tr:last-child td {
     border-bottom: none;
 }
 
+#ingredients-body select {
+    width: 5rem;
+    padding: 5px 8px;
+    font-size: inherit;
+}
+
 /* Forms */
 
 form {
